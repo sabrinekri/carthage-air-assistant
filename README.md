@@ -388,3 +388,4 @@ L'API FastAPI vérifie en plus que le passager existe avant de créer l'agent.
 ---
 
 *Projet pédagogique, compagnie fictive. Auteur : Sabrine Krid. Cahier des charges : H. Hachicha, iTech University.*
+
