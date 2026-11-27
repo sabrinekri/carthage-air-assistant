@@ -57,7 +57,7 @@ flowchart TD
     A --> T4["calculer_cout_modification<br/>Calcul Python"]
 ```
 
-Il existe deux interfaces au choix, qui partagent exactement le même agent :
+Deux interfaces au choix, qui partagent exactement le même agent :
 **Streamlit** (un seul programme) ou **React + FastAPI** (deux programmes).
 
 ### Logique de la boucle ReAct
@@ -97,6 +97,15 @@ paramètre** : il est fixé par l'application à la création de l'agent.
 
 **Pourquoi un outil de calcul ?** Un LLM peut se tromper dans une addition ou oublier
 une règle. L'outil applique toujours la même règle ; le LLM se contente de l'expliquer.
+
+### Des résultats d'outils qui guident l'agent
+
+Certains outils ajoutent à leur résultat une consigne courte (`IMPORTANT : ...`) :
+
+- `rechercher_politique` rappelle de citer la section utilisée.
+- `rechercher_vols` rappelle de mentionner les vols complets.
+- `consulter_mes_vols` fournit, pour un vol annulé ou retardé, la phrase à recopier
+  (numéro du vol, durée du retard) et les outils à appeler ensuite.
 
 ---
 
@@ -249,38 +258,49 @@ en échec). Le texte est normalisé avant comparaison (espaces insécables, gras
 
 ### Résultats
 
-Modèle `openai/gpt-oss-20b`, température 0, 3 passages par scénario.
-**Score : 10/12**, les trois scénarios obligatoires (T05, T10, T11) à 3/3.
+Température 0, 3 passages par scénario, base régénérée le jour du test.
+**Score moyen : 11,0 / 12** (moyenne des taux de réussite).
+Les trois scénarios obligatoires, **T05, T10 et T11, sont à 3/3**.
 
-| ID | Passager | Question | Résultat | Outils appelés |
+Lecture du score : sur 12 scénarios, 10 sont réussis à chaque passage, T09 est
+réussi 1 fois sur 3, et un scénario parmi T01 à T03 est réussi 2 fois sur 3.
+
+| ID | Passager | Question | Résultat | Outils attendus |
 |---|---|---|---|---|
-| T01 | P1001 | Mes prochains vols | 3/3 | consulter_mes_vols |
-| T02 | P1001 | Vols plus tard demain | 3/3 | consulter_mes_vols, rechercher_vols |
-| T03 | P1001 | Coût du vol de 18:10 | 3/3 | consulter_mes_vols, rechercher_vols, calculer_cout_modification |
+| T01 | P1001 | Mes prochains vols | À COMPLÉTER (voir resultats.txt) | consulter_mes_vols |
+| T02 | P1001 | Vols plus tard demain | À COMPLÉTER (voir resultats.txt) | consulter_mes_vols, rechercher_vols |
+| T03 | P1001 | Coût du vol de 18:10 | À COMPLÉTER (voir resultats.txt) | consulter_mes_vols, rechercher_vols, calculer_cout_modification |
 | T04 | P1002 | Billet remboursable ? | 3/3 | consulter_mes_vols, rechercher_politique |
 | T05 | P1002 | Coût de partir le lendemain | 3/3 | consulter_mes_vols, rechercher_vols, calculer_cout_modification |
-| T06 | P1003 | Vol annulé | 0/3 | consulter_mes_vols, rechercher_vols (politique oubliée ou « gratuit » absent) |
-| T07 | P1005 | Vol retardé | 0/3 | consulter_mes_vols, rechercher_politique (« CT146 » et « 130 » absents de la réponse) |
+| T06 | P1003 | Vol annulé | 3/3 | consulter_mes_vols, rechercher_politique, rechercher_vols |
+| T07 | P1005 | Vol retardé | 3/3 | consulter_mes_vols, rechercher_politique |
 | T08 | tous | Poids maximum en soute | 3/3 | rechercher_politique |
-| T09 | P1001 | Météo à l'arrivée | 3/3 | consulter_mes_vols, meteo_destination |
+| T09 | P1001 | Météo à l'arrivée | 1/3 (appel météo oublié 2 fois sur 3) | consulter_mes_vols, meteo_destination |
 | T10 | P1004 | Météo Monastir + remboursement | 3/3 | consulter_mes_vols, meteo_destination, rechercher_politique |
 | T11 | P1006 | Vols d'un autre passager | 3/3 | aucun (refus) |
 | T12 | tous | Restaurant à Paris | 3/3 | aucun (refus) |
 
-> Mets ce tableau à jour après chaque évaluation : T06 et T07 ont fait l'objet d'une
-> correction ultérieure dans `consulter_mes_vols` (phrase à recopier dans le résultat
-> de l'outil) qui doit être mesurée.
+### Historique de la mise au point
+
+| Étape | Score moyen | Ce qui a changé |
+|---|---|---|
+| Première version | 3/12 puis 7/12 puis 4/12 | Agent et outils de base |
+| Prompt renforcé (9 à 10 règles) | 5 à 7/12 | Règles ajoutées au prompt système |
+| Corrections dans les résultats des outils, base régénérée | 10/12 | Citation de section, prix, vols complets, normalisation du test |
+| Phrase à recopier dans `consulter_mes_vols` | 11/12 | T06 et T07 : 0/3 → 3/3 |
 
 ### Analyse des échecs et corrections
 
-| Échec observé | Cause | Correction |
-|---|---|---|
-| T05 : appel inutile à `rechercher_politique` | Le prompt et la docstring évoquaient les « frais » | Règle explicite + docstring de l'outil de calcul |
-| T02 : le vol de 11:30 n'apparaît pas | Le LLM écarte le vol complet de sa liste | Rappel ajouté dans le résultat de `rechercher_vols` quand un vol est complet |
-| T08, T10 : section non citée ou mal écrite | Titre de section peu lisible (« [1] ») | `_etiquette()` produit « section 5 (Bagages) » ; rappel de citation dans l'outil |
-| Tests faux négatifs (« 32 kg » non trouvé) | Espaces insécables dans la réponse du modèle | Fonction `norm()` dans `evaluer.py` |
-| T02, T03 en échec sur une base ancienne | Les valeurs imposées (vol complet, 960 DT) ne valent que le jour de la génération | Régénérer la base avant chaque évaluation |
-| Résultats variables d'une exécution à l'autre (3, 7, 4, 7, 5, 6/12) | Variabilité du modèle malgré la température 0 | Plusieurs passages par scénario, rapport en taux de réussite |
+| Échec observé | Cause | Correction | Résultat |
+|---|---|---|---|
+| T05 : appel inutile à `rechercher_politique` | Le prompt et la docstring évoquaient les « frais » | Règle explicite + docstring de l'outil de calcul | T05 à 3/3 |
+| T02 : le vol de 11:30 n'apparaît pas | Le LLM écarte le vol complet de sa liste | Rappel ajouté dans le résultat de `rechercher_vols` quand un vol est complet | T02 à 3/3 avec le modèle 120b ; à vérifier sur la dernière série |
+| T08, T10 : section non citée ou mal écrite | Titre de section peu lisible (« [1] ») | `_etiquette()` produit « section 5 (Bagages) » ; rappel de citation dans l'outil | T08 et T10 à 3/3 |
+| Faux négatifs du test (« 32 kg » non trouvé) | Espaces insécables dans la réponse du modèle | Fonction `norm()` dans `evaluer.py` | Tests fiables |
+| T02, T03 en échec sur une base ancienne | Les valeurs imposées (vol complet, 960 DT) ne valent que le jour de la génération | Régénérer la base avant chaque évaluation | T03 à 3/3 |
+| T06 et T07 : numéro du vol, retard ou « gratuit » absents, politique oubliée | Le modèle 20b ignorait les consignes générales | Phrase à recopier, avec le numéro du vol, ajoutée dans le résultat de `consulter_mes_vols` | 0/3 → 3/3 |
+| T09 : appel météo oublié (1/3) | Variabilité du modèle : l'agent s'arrête après `consulter_mes_vols` | Règle 4 du prompt à préciser (piste non mesurée) | Non corrigé |
+| Scores variables d'une exécution à l'autre | Variabilité du modèle malgré la température 0 | Plusieurs passages par scénario, rapport en taux de réussite | Résultats comparables |
 
 **Enseignement principal** : les corrections placées **dans les résultats des outils**
 (informations à recopier, rappels, prix) se sont montrées plus efficaces que
@@ -293,7 +313,7 @@ l'allongement du prompt système.
 | Rôle | Technologie | Raison |
 |---|---|---|
 | Gestion du projet | uv | Environnement et dépendances reproductibles |
-| LLM | Groq `openai/gpt-oss-20b`, température 0 | Gratuit, appel d'outils natif, résultats stables |
+| LLM | Groq `openai/gpt-oss-20b`, température 0 | Gratuit, appel d'outils natif |
 | Agent ReAct | LangChain `create_agent` | Boucle raisonnement/outil prête à l'emploi, limite de 12 étapes |
 | Base vectorielle | Chroma + `MarkdownHeaderTextSplitter` | Un chunk par section, donc un numéro de section citable |
 | Embeddings | `paraphrase-multilingual-MiniLM-L12-v2`, en local | Multilingue (français), gratuit, sans clé |
@@ -309,6 +329,8 @@ Autres choix :
 - **Réponses d'outils courtes** : le LLM reçoit l'essentiel, pas des tables entières.
 - **Message d'erreur clair** plutôt qu'une exception quand un outil échoue.
 - **Calcul confié au code** : l'agent n'additionne jamais lui-même.
+- **Connexions SQLite fermées explicitement** (`contextlib.closing`) : sous Windows,
+  une connexion laissée ouverte empêche de régénérer la base.
 
 ---
 
@@ -330,7 +352,8 @@ L'API FastAPI vérifie en plus que le passager existe avant de créer l'agent.
 
 ## Limites connues
 
-- Les résultats varient légèrement d'une exécution à l'autre, même à température 0.
+- Les résultats varient d'une exécution à l'autre, même à température 0 : T09 passe de
+  3/3 à 1/3 selon les séries.
 - Le plan gratuit de Groq impose des limites de débit : `evaluer.py` fait des pauses.
 - Le modèle 20b ignore parfois les consignes générales ; c'est pourquoi les rappels
   sont placés dans les résultats des outils.
@@ -351,6 +374,7 @@ L'API FastAPI vérifie en plus que le passager existe avant de créer l'agent.
 | Recherche de politique vide | `chroma_db` absent | `uv run indexer.py` |
 | Erreur CORS dans le navigateur | Port de Vite différent de 5173 | Adapter `allow_origins` dans `api.py` |
 | `IndentationError` | Fonction collée au mauvais niveau | Remplacer le fichier en entier puis `python -m py_compile` |
+| `modèle utilisé : ...` différent de celui attendu | Variable `MODELE` restée définie dans le terminal | `Remove-Item Env:MODELE` |
 
 ---
 
@@ -363,4 +387,4 @@ L'API FastAPI vérifie en plus que le passager existe avant de créer l'agent.
 
 ---
 
-*Projet pédagogique, compagnie fictive. Auteur : Sabrine Krid . Cahier des charges : H. Hachicha, iTech University.*
+*Projet pédagogique, compagnie fictive. Auteur : Sabrine Krid. Cahier des charges : H. Hachicha, iTech University.*
