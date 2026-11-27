@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.env
+.venv/
+chroma_db/
+node_modules/
+frontend/dist/
+resultats*.txt
+reponses.txt
+outils_10sur12.py
+agent_10sur12.py
