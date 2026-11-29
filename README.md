@@ -1,3 +1,12 @@
+---
+title: Carthage Air API
+emoji: ✈️
+colorFrom: purple
+colorTo: blue
+sdk: gradio
+app_file: space_app.py
+---
+
 # Carthage Air Assistant
 
 Assistant conversationnel pour **Carthage Air**, une compagnie aérienne fictive
