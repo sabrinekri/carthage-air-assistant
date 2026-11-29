@@ -46,7 +46,7 @@ export default function Accueil({ pid, setPid, ouvrir }) {
   const [horsLigne, setHorsLigne] = useState(false);
 
   useEffect(() => {
-    fetch(`${API}/passagers`)
+    fetch(`${API_URL}/passagers`)
       .then(r => r.json())
       .then(setPassagers)
       .catch(() => setHorsLigne(true));

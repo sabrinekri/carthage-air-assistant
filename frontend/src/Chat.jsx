@@ -55,7 +55,7 @@ export default function Chat({ pid, setPid, retour, questionInitiale }) {
   const zone = useRef(null);
 
   useEffect(() => {
-    fetch(`${API}/passagers`).then(r => r.json()).then(setPassagers);
+    fetch(`${API_URL}/passagers`).then(r => r.json()).then(setPassagers);
   }, []);
 
     const demarre = useRef(false);
@@ -103,7 +103,7 @@ export default function Chat({ pid, setPid, retour, questionInitiale }) {
     const etapes = [];
     let reponse = "";
     try {
-      const rep = await fetch(`${API}/chat`, {
+      const rep = await fetch(`${API_URL}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -184,7 +184,7 @@ export default function Chat({ pid, setPid, retour, questionInitiale }) {
       <section className="main">
         <header className="barre">
           <button className="icone" onClick={() => setMenu(!menu)} title="Menu">☰</button>
-                    <button className="icone" onClick={() => setMenu(!menu)} title="Menu">☰</button>
+                    
           <button className="icone" onClick={retour} title="Accueil">🏠</button>
           <div className="titre">
             Assistant Carthage Air <span className="etat">● En ligne</span>
