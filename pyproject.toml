@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Sabrine krid", email = "168079425+sabrinekri@users.noreply.github.com" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.165.0",
     "langchain>=1.5.2",

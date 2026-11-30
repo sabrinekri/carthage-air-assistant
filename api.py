@@ -1,4 +1,10 @@
-import os, sys, time
+import os
+import sys
+import time
+import json
+import sqlite3
+import threading
+
 if hasattr(time, "tzset"):
     os.environ["TZ"] = "Africa/Tunis"
     time.tzset()
@@ -11,8 +17,10 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from preparation import preparer
 
-preparer()                                  # base du jour + index, avant d'importer l'agent
+preparer()
+
 from agent import creer_agent, evenements
+
 
 ORIGINES = [o.strip() for o in os.environ.get("ORIGINES", "http://localhost:5173").split(",")
             if o.strip()]

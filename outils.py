@@ -7,8 +7,18 @@ from langchain_huggingface import HuggingFaceEmbeddings
 
 BASE = Path(__file__).parent / "data" / "carthage_air.sqlite"
 MODELE_EMB = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-_db = Chroma(persist_directory="chroma_db",
-             embedding_function=HuggingFaceEmbeddings(model_name=MODELE_EMB))
+
+_db_embeddings = HuggingFaceEmbeddings(
+    model_name=MODELE_EMB,
+    model_kwargs={"device": "cpu"},
+    encode_kwargs={"normalize_embeddings": True}
+)
+
+_db = Chroma(
+    persist_directory="chroma_db",
+    embedding_function=_db_embeddings
+)
+
 
 
 def _con():

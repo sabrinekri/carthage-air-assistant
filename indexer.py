@@ -11,6 +11,10 @@ texte = Path("data/politique_carthage_air.md").read_text(encoding="utf-8")
 splitter = MarkdownHeaderTextSplitter(headers_to_split_on=[("#", "titre"), ("##", "section")])
 chunks = splitter.split_text(texte)
 
-emb = HuggingFaceEmbeddings(model_name=MODELE_EMB)
+emb = HuggingFaceEmbeddings(
+    model_name=MODELE_EMB,
+    model_kwargs={"device": "cpu"},
+    encode_kwargs={"normalize_embeddings": True}
+)
 Chroma.from_documents(chunks, emb, persist_directory="chroma_db")
 print(len(chunks), "sections indexées")

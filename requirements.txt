@@ -439,7 +439,7 @@ tokenizers==0.23.3
     #   langchain-huggingface
     #   sentence-transformers
     #   transformers
-torch==2.15.0
+torch
     # via sentence-transformers
 tqdm==4.70.1
     # via
