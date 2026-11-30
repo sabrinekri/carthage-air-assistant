@@ -55,7 +55,7 @@ export default function Chat({ pid, setPid, retour, questionInitiale }) {
   const zone = useRef(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/passagers`).then(r => r.json()).then(setPassagers);
+    fetch(`${API_URL}/api/passagers`).then(r => r.json()).then(setPassagers);
   }, []);
 
     const demarre = useRef(false);
@@ -103,7 +103,7 @@ export default function Chat({ pid, setPid, retour, questionInitiale }) {
     const etapes = [];
     let reponse = "";
     try {
-      const rep = await fetch(`${API_URL}/chat`, {
+      const rep = await fetch(`${API_URL}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
